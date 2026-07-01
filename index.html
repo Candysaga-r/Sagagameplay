@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>CandySaga</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0D0814;--bg2:#130D20;--card:#1A1230;--card2:#221848;--purple:#7C3AED;--purple-light:#A855F7;--pink:#EC4899;--gold:#FBBF24;--orange:#F97316;--green:#22C55E;--text:#F1EEFF;--muted:#9580C0;--border:rgba(124,58,237,0.2)}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow:hidden;user-select:none}
+
+/* AUTH */
+#authScreen{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+.auth-logo{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;margin-bottom:6px;text-align:center}
+.auth-logo span:first-child{color:#fff}.auth-logo span:last-child{color:var(--purple-light)}
+.auth-sub{color:var(--muted);font-size:.85rem;margin-bottom:28px;text-align:center}
+.auth-card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:28px;width:100%;max-width:380px}
+.auth-tabs{display:flex;gap:0;margin-bottom:22px;background:var(--bg2);border-radius:12px;padding:4px}
+.auth-tab{flex:1;padding:10px;border-radius:10px;border:none;background:transparent;color:var(--muted);font-size:.9rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+.auth-tab.active{background:var(--purple);color:#fff}
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.fg label{font-size:.75rem;font-weight:700;color:var(--muted);letter-spacing:.06em}
+.fg input,.fg select{background:var(--bg2);border:1.5px solid var(--border);border-radius:12px;padding:13px 16px;color:var(--text);font-size:.92rem;font-family:'Inter',sans-serif;outline:none;transition:border-color .2s;width:100%}
+.fg input:focus,.fg select:focus{border-color:var(--purple-light)}
+.fg input::placeholder{color:rgba(149,128,192,0.4)}
+.fg select option{background:var(--bg2)}
+.auth-btn{width:100%;padding:15px;border:none;border-radius:50px;background:linear-gradient(135deg,var(--purple),var(--purple-light));color:#fff;font-size:1rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:6px;transition:opacity .2s}
+.auth-err{color:#FC8181;font-size:.8rem;text-align:center;margin-top:6px;display:none}
+
+/* GAME SCREEN */
+#gameScreen{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.ghdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.glogo{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800}
+.glogo span:first-child{color:#fff}.glogo span:last-child{color:var(--purple-light)}
+.hright{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.husername{font-size:.78rem;color:var(--muted);font-weight:600}
+.lpill{background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.3);color:var(--gold);font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:50px}
+.bpill{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.25);color:var(--green);font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:50px}
+.lgout{background:transparent;border:1px solid var(--border);color:var(--muted);font-size:.68rem;padding:3px 9px;border-radius:50px;cursor:pointer;font-family:'Inter',sans-serif}
+
+.gcontent{flex:1;overflow-y:auto;padding:14px 14px 0}
+
+/* STATS */
+.srow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.sbox{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;text-align:center}
+.slabel{font-size:.62rem;font-weight:700;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.sval{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:var(--pink)}
+
+/* EARNINGS */
+.ebar{background:linear-gradient(135deg,rgba(124,58,237,0.12),rgba(34,197,94,0.08));border:1px solid rgba(124,58,237,0.2);border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.elabel{font-size:.68rem;font-weight:700;letter-spacing:.08em;color:var(--purple-light)}
+.ldot{color:var(--green)}
+.eamt{font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;color:var(--green)}
+
+/* TIMER */
+.tbar{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--card);border-radius:13px;margin-bottom:12px;border:1px solid var(--border)}
+.tdisplay{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;color:var(--gold)}
+.tlabel{font-size:.72rem;color:var(--muted)}
+.tbar.urgent .tdisplay{color:#FC8181;animation:tpulse 1s infinite}
+@keyframes tpulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* BOARD */
+.bwrap{background:var(--card2);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:12px}
+.blvllabel{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:7px;font-weight:600}
+.bgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;aspect-ratio:1;position:relative}
+.cell{aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:1.05rem;cursor:pointer;transition:transform .15s,opacity .25s,box-shadow .15s;touch-action:manipulation}
+.cell.selected{transform:scale(1.14);box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,0.35);z-index:5;position:relative}
+.cell.matched{transform:scale(0);opacity:0}
+.pbar-wrap{margin-top:7px}
+.pbar-label{font-size:.7rem;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:3px}
+.pbar{background:rgba(124,58,237,0.15);border-radius:50px;height:5px;overflow:hidden}
+.pfill{background:linear-gradient(90deg,var(--purple),var(--purple-light));height:100%;border-radius:50px;transition:width .3s}
+
+/* LOCKED OVERLAY */
+.lockoverlay{position:absolute;inset:0;background:rgba(13,8,20,0.93);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:10;padding:14px;text-align:center}
+.lockicon{font-size:2.2rem}
+.locktitle{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800}
+.locksub{font-size:.78rem;color:var(--muted);line-height:1.5}
+.lockcount{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--gold)}
+.upgcta{background:linear-gradient(135deg,var(--gold),var(--orange));color:#000;border:none;padding:11px 22px;border-radius:50px;font-weight:700;font-size:.82rem;cursor:pointer;font-family:'Inter',sans-serif;text-decoration:none;display:inline-block;margin-top:4px}
+
+/* CONTROLS */
+.gctrl{display:flex;gap:10px;margin-bottom:14px}
+.ctrlbtn{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;color:var(--text);font-size:.82rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;transition:border-color .2s}
+.ctrlbtn:hover{border-color:var(--purple-light)}
+.csub{font-size:.67rem;color:var(--muted)}
+
+/* TABS */
+.tabsec{padding-bottom:80px}
+.ttitle{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;margin-bottom:4px}
+.tsub{font-size:.8rem;color:var(--muted);margin-bottom:16px;line-height:1.5}
+
+/* TASKS */
+.tcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:8px}
+.thead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px}
+.ttname{font-size:.87rem;font-weight:600}
+.trew{font-size:.8rem;color:var(--green);font-weight:700}
+.tpbar{background:rgba(124,58,237,0.15);border-radius:50px;height:5px;overflow:hidden;margin-bottom:4px}
+.tpfill{background:linear-gradient(90deg,var(--purple),var(--green));height:100%;border-radius:50px}
+.tptxt{font-size:.7rem;color:var(--muted)}
+.tcard.done{border-color:rgba(34,197,94,0.3);background:rgba(34,197,94,0.04)}
+.tbadge{font-size:.66rem;font-weight:700;padding:2px 9px;border-radius:50px;background:rgba(34,197,94,0.15);color:var(--green)}
+.tlbadge{background:rgba(149,128,192,0.1);color:var(--muted)}
+
+/* LEADERBOARD */
+.lbe{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:7px}
+.lbrank{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:800;width:26px;text-align:center;flex-shrink:0}
+.lbrank.g{color:var(--gold)}.lbrank.s{color:#C0C0C0}.lbrank.b{color:#CD7F32}
+.lbav{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink));display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;flex-shrink:0}
+.lbname{font-size:.85rem;font-weight:600;flex:1}
+.lbr{text-align:right}
+.lblvl{font-size:.7rem;color:var(--muted)}
+.lbern{font-size:.8rem;font-weight:700;color:var(--green)}
+.lbe.me{border-color:var(--purple-light);background:rgba(124,58,237,0.08)}
+
+/* GOALS */
+.gcard{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+.gmed{font-size:1.5rem}
+.ginfo{flex:1}
+.gname{font-size:.85rem;font-weight:600;margin-bottom:2px}
+.greq{font-size:.72rem;color:var(--muted)}
+.grew{font-size:.85rem;font-weight:700;color:var(--green)}
+.gcard.lk{opacity:.5}
+
+/* EARN TAB */
+.erow{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px;margin-bottom:7px}
+.etype{font-size:.88rem;font-weight:600}
+.eamount{font-size:.85rem;font-weight:700;color:var(--green)}
+
+/* WITHDRAW */
+.wlock{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;text-align:center}
+.wlicon{font-size:2.2rem;margin-bottom:10px}
+.wlock h3{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:800;margin-bottom:8px}
+.wlock p{font-size:.82rem;color:var(--muted);line-height:1.6}
+.reqlist{list-style:none;display:flex;flex-direction:column;gap:7px;margin-top:14px;text-align:left}
+.reqitem{display:flex;align-items:flex-start;gap:8px;font-size:.82rem}
+.reqitem.met .reqtxt{color:var(--green)}
+.reqtxt{color:var(--muted);line-height:1.4}
+.wform{display:flex;flex-direction:column;gap:13px}
+.fsectitle{font-family:'Syne',sans-serif;font-size:.88rem;font-weight:700;margin-bottom:3px;color:var(--purple-light)}
+.feebox{background:rgba(124,58,237,0.08);border:1px solid var(--border);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:7px}
+.feerow{display:flex;justify-content:space-between;font-size:.83rem}
+.feerow.tot{font-weight:700;color:var(--green);border-top:1px solid var(--border);padding-top:7px;margin-top:3px}
+.feerow.ded{color:#FC8181}
+.tglink{display:flex;align-items:center;gap:10px;background:rgba(0,136,204,0.1);border:1px solid rgba(0,136,204,0.25);border-radius:12px;padding:12px;text-decoration:none;color:var(--text)}
+.tgicon{font-size:1.3rem}
+.tgtxt{font-size:.8rem;line-height:1.4}
+.tgtxt strong{display:block;font-size:.85rem;margin-bottom:2px}
+.wsubmit{width:100%;padding:15px;border:none;border-radius:50px;background:linear-gradient(135deg,var(--purple),var(--purple-light));color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:opacity .2s}
+.wsubmit:hover{opacity:.88}
+.wsuccess{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:16px;padding:22px;text-align:center;display:none}
+.wsuccess h3{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:800;color:var(--green);margin:10px 0 8px}
+.wsuccess p{font-size:.82rem;color:var(--muted);line-height:1.6}
+
+/* BOTTOM NAV */
+.bnav{background:var(--bg2);border-top:1px solid var(--border);display:flex;padding:4px 0;flex-shrink:0}
+.nbtn{flex:1;background:transparent;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;cursor:pointer;font-family:'Inter',sans-serif;font-size:.58rem;font-weight:600;transition:color .2s}
+.nicon{font-size:1.1rem}
+.nbtn.active{color:var(--purple-light)}
+
+/* POPUPS */
+.povl{position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:100;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.povl.show{display:flex}
+.psheet{background:var(--card);border-radius:24px 24px 0 0;padding:26px 22px 38px;width:100%;max-width:480px;animation:sup .3s ease}
+@keyframes sup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.picon{font-size:2.8rem;text-align:center;margin-bottom:14px}
+.ptitle{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;text-align:center;margin-bottom:7px}
+.psub{font-size:.85rem;color:var(--muted);text-align:center;line-height:1.6;margin-bottom:16px}
+.pearned{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--green);text-align:center;margin-bottom:18px}
+.pbtn{width:100%;padding:15px;border:none;border-radius:50px;background:linear-gradient(135deg,var(--purple),var(--purple-light));color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-bottom:9px}
+.pbtn.gold{background:linear-gradient(135deg,var(--gold),var(--orange));color:#000}
+.pbtn-ghost{width:100%;padding:13px;border:1.5px solid var(--border);border-radius:50px;background:transparent;color:var(--muted);font-size:.88rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif}
+.probox{background:var(--card2);border-radius:13px;padding:14px;margin-bottom:18px;text-align:left}
+.prolabel{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.06em;margin-bottom:9px}
+.profeat{font-size:.83rem;padding:4px 0;display:flex;align-items:center;gap:8px}
+.profeat::before{content:'✓';color:var(--gold);font-weight:800}
+
+/* TOAST */
+.toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid rgba(251,191,36,0.3);border-radius:14px;padding:10px 18px;display:flex;align-items:center;gap:9px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.ttext{font-size:.82rem;font-weight:600}
+.tamt{font-size:.78rem;color:var(--green);font-weight:700}
+
+/* SLIDING NOTIF */
+
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen">
+  <div style="font-size:2.5rem;text-align:center;margin-bottom:6px">🍬</div>
+  <div class="auth-logo"><span>Candy</span><span>Saga</span></div>
+  <p class="auth-sub">Play. Match. Earn Naira.</p>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="showTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="showTab('signup')">Sign Up</button>
+    </div>
+    <div id="loginForm">
+      <div class="fg"><label>USERNAME</label><input type="text" id="lu" placeholder="Your username" autocomplete="username"/></div>
+      <div class="fg"><label>PASSWORD</label><input type="password" id="lp" placeholder="Your password" autocomplete="current-password"/></div>
+      <div class="auth-err" id="lerr">Invalid username or password</div>
+      <button class="auth-btn" onclick="doLogin()">Sign In →</button>
+    </div>
+    <div id="signupForm" style="display:none">
+      <div class="fg"><label>USERNAME</label><input type="text" id="su" placeholder="Choose a username" autocomplete="username"/></div>
+      <div class="fg"><label>PASSWORD</label><input type="password" id="sp" placeholder="Choose a password" autocomplete="new-password"/></div>
+<div class="auth-err" id="serr">Username already taken</div>
+      <button class="auth-btn" onclick="doSignup()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" style="display:none">
+  <header class="ghdr">
+    <div class="glogo">🍬 <span>Candy</span><span>Saga</span></div>
+    <div class="hright">
+      <span class="husername" id="huser"></span>
+      <span class="lpill" id="hlvl">👑 Lv.1</span>
+      <span class="bpill" id="hbal">₦0</span>
+      <button class="lgout" id="musicBtn" onclick="toggleMusic()" style="margin-right:4px">🎵</button><button class="lgout" onclick="doLogout()">logout</button>
+    </div>
+  </header>
+
+  <div class="gcontent" id="gcontent">
+
+    <!-- GAME PANEL -->
+    <div id="gamePanel">
+      <div class="srow">
+        <div class="sbox"><div class="slabel">SCORE</div><div class="sval" id="scoreD">0</div></div>
+        <div class="sbox"><div class="slabel">MOVES</div><div class="sval" id="movesD">30</div></div>
+        <div class="sbox"><div class="slabel">LEVEL</div><div class="sval" id="levelD">1</div></div>
+      </div>
+      <div class="ebar">
+        <div><div class="elabel">SESSION EARNINGS <span class="ldot">● Live</span></div></div>
+        <div class="eamt" id="earnD">₦0</div>
+      </div>
+      <div class="tbar" id="tbar">
+        <span>⏱</span><span class="tdisplay" id="timerD">5:00</span><span class="tlabel">remaining today</span>
+      </div>
+      <div class="bwrap">
+        <div class="blvllabel">
+          <span>🎮 Level <span id="blvl">1</span></span>
+          <span>Target: <span id="targetD">500</span> pts</span>
+        </div>
+        <div class="bgrid" id="board">
+          <div class="lockoverlay" id="lockOvl" style="display:none">
+            <div class="lockicon">🔒</div>
+            <div class="locktitle">Session Complete!</div>
+            <div class="locksub">You've used your daily session.<br/>Come back in 24 hours to keep earning.</div>
+            <div style="font-size:.7rem;color:var(--muted);margin-bottom:2px">Next session in</div>
+            <div class="lockcount" id="lockCount">--:--:--</div>
+            <a href="https://flutterwave.com/pay/pcvtgt1vi2ow" target="_blank" class="upgcta">⭐ Upgrade — Saga Pro (30 mins/day)</a>
+          </div>
+        </div>
+        <div class="pbar-wrap">
+          <div class="pbar-label"><span>Progress</span><span id="progPct">0%</span></div>
+          <div class="pbar"><div class="pfill" id="progFill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="gctrl">
+        <button class="ctrlbtn" onclick="doShuffle()">🔀 Shuffle<span class="csub" id="shufLabel">1 free/session</span></button>
+        <button class="ctrlbtn" onclick="doHint()">💡 Hint<span class="csub">₦200 each</span></button>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div id="tabTasks" class="tabsec" style="display:none">
+      <div class="ttitle">🎯 Daily Tasks</div>
+      <div class="tsub">Complete tasks to earn bonus Naira on top of your game earnings.</div>
+      <div id="tasksC"></div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div id="tabBoard" class="tabsec" style="display:none">
+      <div class="ttitle">🏆 Today's Top 10</div>
+      <div style="font-size:.72rem;color:var(--muted);margin-bottom:12px">Leaderboard resets daily</div>
+      <div id="boardC"></div>
+    </div>
+
+    <!-- GOALS -->
+    <div id="tabGoals" class="tabsec" style="display:none">
+      <div class="ttitle">⭐ Milestone Goals</div>
+      <div class="tsub">Hit level milestones to unlock special earnings bonuses.</div>
+      <div id="goalsC"></div>
+    </div>
+
+    <!-- EARN -->
+    <div id="tabEarn" class="tabsec" style="display:none">
+      <div class="ttitle">💰 How You Earn</div>
+      <div class="tsub">Every match earns real Naira. Bigger combos = bigger payouts.</div>
+      <div class="erow"><span class="etype">Match 3 🍬</span><span class="eamount">₦10 – ₦27</span></div>
+      <div class="erow"><span class="etype">Match 4 🍬🍬</span><span class="eamount">₦27 – ₦60</span></div>
+      <div class="erow"><span class="etype">Match 5+ ⭐</span><span class="eamount">₦60 – ₦133</span></div>
+      <div class="erow"><span class="etype">Chain Combo 🔥</span><span class="eamount">+30% per chain</span></div>
+      <div class="erow"><span class="etype">Level Complete 🏆</span><span class="eamount">₦67 × Level</span></div>
+      <br/>
+      <div class="ttitle" style="font-size:.9rem">⏱ Daily Session</div>
+      <div class="tsub" style="margin-top:6px">You get 1 session per day (5 minutes). Every move counts. <a href="https://flutterwave.com/pay/pcvtgt1vi2ow" target="_blank" style="color:var(--purple-light)">Upgrade to Saga Pro</a> for 30 minutes daily.</div>
+      <br/>
+      <div class="ttitle" style="font-size:.9rem">💸 Withdrawal</div>
+      <div class="tsub" style="margin-top:6px">Withdrawals process daily <strong style="color:var(--gold)">5:00 PM – 6:00 PM</strong>.</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;margin-top:4px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:.85rem"><span>Standard Plan minimum</span><span style="color:var(--gold);font-weight:700">₦45,000</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:.85rem"><span>VIP Plan minimum</span><span style="color:var(--gold);font-weight:700">₦22,000</span></div>
+      </div>
+    </div>
+
+    <!-- WITHDRAW -->
+    <div id="tabWithdraw" class="tabsec" style="display:none">
+      <div class="ttitle">💸 Withdraw</div>
+      <div class="tsub">Request your earned Naira below.</div>
+      <div id="wlockD" style="display:none">
+        <div class="wlock">
+          <div class="wlicon">🔒</div>
+          <h3>Withdrawal Not Available</h3>
+          <p id="wlockMsg"></p>
+          <ul class="reqlist" id="reqList"></ul>
+        </div>
+      </div>
+      <div id="wformD" style="display:none">
+        <div class="wform">
+          <div>
+            <div class="fsectitle">Bank Details</div>
+            <div class="fg" style="margin-bottom:9px"><label>BANK NAME</label>
+              <select id="wbank">
+                <option value="">Select bank</option>
+                <option>Access Bank</option><option>First Bank</option><option>GTBank</option>
+                <option>Zenith Bank</option><option>UBA</option><option>Fidelity Bank</option>
+                <option>Union Bank</option><option>Sterling Bank</option><option>Opay</option>
+                <option>Kuda</option><option>Palmpay</option><option>Moniepoint</option>
+              </select>
+            </div>
+            <div class="fg" style="margin-bottom:9px"><label>ACCOUNT NUMBER</label><input type="number" id="waccnum" placeholder="10-digit account number"/></div>
+            <div class="fg" style="margin-bottom:9px"><label>ACCOUNT NAME</label><input type="text" id="waccname" placeholder="Account holder name"/></div>
+          </div>
+          <div>
+            <div class="fsectitle">Amount</div>
+            <div class="fg"><label>AMOUNT (₦)</label><input type="number" id="wamt" placeholder="Enter amount" oninput="calcFee()"/></div>
+            <div class="feebox" id="feebox" style="display:none">
+              <div class="feerow"><span>Amount</span><span id="feeAmt">₦0</span></div>
+              <div class="feerow ded"><span>Processing Fee (10%)</span><span id="feeDed">-₦0</span></div>
+              <div class="feerow tot"><span>You'll receive</span><span id="feeRec">₦0</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="fsectitle">E-Pin</div>
+            <a href="https://t.me/+2349161685701" target="_blank" class="tglink">
+              <span class="tgicon">✈️</span>
+              <div class="tgtxt"><strong>Get your E-Pin from Admin on Telegram</strong>The E-Pin covers your 10% processing fee. Tap to get yours before submitting.</div>
+            </a>
+            <div class="fg" style="margin-top:10px"><label>ENTER E-PIN</label><input type="text" id="wepin" placeholder="Enter E-Pin received from admin"/></div>
+          </div>
+          <button class="wsubmit" onclick="submitWD()">Submit Withdrawal Request</button>
+        </div>
+      </div>
+      <div class="wsuccess" id="wsuccess">
+        <div style="font-size:2.2rem">✅</div>
+        <h3>Withdrawal Submitted!</h3>
+        <p id="wsuccessMsg"></p>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="bnav">
+    <button class="nbtn active" id="nGame" onclick="switchTab('game')"><span class="nicon">🎮</span><span>Play</span></button>
+    <button class="nbtn" id="nTasks" onclick="switchTab('tasks')"><span class="nicon">🎯</span><span>Tasks</span></button>
+    <button class="nbtn" id="nBoard" onclick="switchTab('board')"><span class="nicon">🏆</span><span>Board</span></button>
+    <button class="nbtn" id="nGoals" onclick="switchTab('goals')"><span class="nicon">⭐</span><span>Goals</span></button>
+    <button class="nbtn" id="nEarn" onclick="switchTab('earn')"><span class="nicon">💰</span><span>Earn</span></button>
+    <button class="nbtn" id="nWith" onclick="switchTab('withdraw')"><span class="nicon">💸</span><span>Withdraw</span></button>
+  </nav>
+</div>
+
+<!-- LEVEL COMPLETE POPUP -->
+<div class="povl" id="lvlPop">
+  <div class="psheet">
+    <div class="picon">🎉</div>
+    <div class="ptitle" id="lvlTitle">Level 1 Clear!</div>
+    <div class="psub">Keep going 🍬</div>
+    <div class="pearned" id="lvlEarned">+₦67</div>
+    <button class="pbtn" onclick="nextLevel()">Level <span id="nextLvlN">2</span> →</button>
+  </div>
+</div>
+
+<!-- SESSION DONE POPUP -->
+<div class="povl" id="sessPop">
+  <div class="psheet">
+    <div class="picon">🏁</div>
+    <div class="ptitle">Session Done!</div>
+    <div class="psub">Your earnings are saved and added to your balance.</div>
+    <div class="pearned" id="sessEarned">₦0</div>
+    <div class="probox">
+      <div class="prolabel">UPGRADE TO SAGA PRO</div>
+      <div class="profeat">30 minutes of daily play instead of 5</div>
+      <div class="profeat">More time = more Naira earned daily</div>
+      <div class="profeat">Priority withdrawal processing</div>
+      <a href="https://flutterwave.com/pay/pcvtgt1vi2ow" target="_blank" class="upgcta" style="display:block;text-align:center;margin-top:12px;text-decoration:none">⭐ Upgrade to Saga Pro</a>
+    </div>
+    <button class="pbtn-ghost" onclick="closeSessPop()">Browse Platform</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span style="font-size:1.1rem" id="toastIcon">🏆</span>
+  <div><div class="ttext" id="ttext"></div><div class="tamt" id="tamt"></div></div>
+</div>
+
+
+
+<script>
+// ===== CONSTANTS =====
+const G = 8;
+const CANDIES = ['🍬','💎','🧁','🍊','🍭','🍫','🌀'];
+const CBGS = ['#9B2335','#1E4B8F','#5B21B6','#B45309','#9D174D','#5C3D11','#0F5F5F'];
+const SESSION = 300;
+const LEVELS = [500,1000,1500,2200,3000,4000,5200,6500,8000,10000];
+
+// ===== STATE =====
+let cu=null,prof=null,board=[],sel=null,score=0,moves=30,level=1;
+let sessEarn=0,timerSecs=SESSION,timerInt=null,cntInt=null;
+let isAnim=false,shufUsed=false,chain=0,sessActive=false,tasksProg={};
+
+// ===== AUTH =====
+function getUsers(){return JSON.parse(localStorage.getItem('cs_users')||'[]')}
+function setUsers(u){localStorage.setItem('cs_users',JSON.stringify(u))}
+function getProf(u){return JSON.parse(localStorage.getItem('cs_p_'+u)||'null')}
+function setProf(u,p){localStorage.setItem('cs_p_'+u,JSON.stringify(p))}
+
+function showTab(t){
+  document.getElementById('loginForm').style.display=t==='login'?'':'none';
+  document.getElementById('signupForm').style.display=t==='signup'?'':'none';
+  document.querySelectorAll('.auth-tab').forEach((el,i)=>el.classList.toggle('active',(i===0&&t==='login')||(i===1&&t==='signup')));
+}
+
+function doLogin(){
+  const u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value;
+  const found=getUsers().find(x=>x.username.toLowerCase()===u.toLowerCase()&&x.password===p);
+  if(!found){document.getElementById('lerr').style.display='block';return}
+  document.getElementById('lerr').style.display='none';
+  cu=found.username;localStorage.setItem('cs_cu',cu);startGame();
+}
+
+function doSignup(){
+  const u=document.getElementById('su').value.trim(),p=document.getElementById('sp').value,plan='standard';
+  const err=document.getElementById('serr');
+  if(!u||!p){err.textContent='Please fill all fields';err.style.display='block';return}
+  const users=getUsers();
+  if(users.find(x=>x.username.toLowerCase()===u.toLowerCase())){err.textContent='Username already taken';err.style.display='block';return}
+  users.push({username:u,password:p,plan});setUsers(users);
+  setProf(u,{username:u,plan,balance:0,level:1,lastPlayedTs:0,secsToday:0,bank:{},totalEarned:0,tasks:{}});
+  err.style.display='none';cu=u;localStorage.setItem('cs_cu',cu);startGame();
+}
+
+function doLogout(){
+  if(cu&&prof){prof.tasks=tasksProg;setProf(cu,prof)}
+  clearInterval(timerInt);clearInterval(cntInt);
+  stopMusic();musicStarted=false;cu=null;prof=null;sessActive=false;localStorage.removeItem('cs_cu');
+  document.getElementById('authScreen').style.display='';
+  document.getElementById('gameScreen').style.display='none';
+}
+
+// ===== GAME INIT =====
+function startGame(){
+  prof=getProf(cu);
+  if(!prof){const users=getUsers();const u=users.find(x=>x.username===cu);prof={username:cu,plan:u?u.plan:'standard',balance:0,level:1,lastPlayedTs:0,secsToday:0,bank:{},totalEarned:0,tasks:{}};setProf(cu,prof)}
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('gameScreen').style.display='flex';
+  level=prof.level||1;score=0;moves=30;sessEarn=0;tasksProg=prof.tasks||{};
+  updateHeader();
+  const now24=Date.now(),expiry=(prof.lastPlayedTs||0)+86400000;
+  if((prof.secsToday||0)>=SESSION&&now24<expiry){
+    timerSecs=0;updateTimerD();showLocked();startCntDown();
+  } else {
+    if(now24>=expiry&&(prof.lastPlayedTs||0)>0){prof.secsToday=0;prof.lastPlayedTs=0;setProf(cu,prof)}
+    timerSecs=SESSION-(prof.secsToday||0);updateTimerD();initBoard();
+  }
+  switchTab('game');buildTasks();buildBoard();buildGoals();
+}
+
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function fmt(n){return Math.floor(n).toLocaleString('en-NG')}
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+
+function updateHeader(){
+  document.getElementById('huser').textContent=prof.username;
+  document.getElementById('hlvl').textContent='👑 Lv.'+(prof.level||1);
+  document.getElementById('hbal').textContent='₦'+fmt(prof.balance||0);
+}
+
+// ===== BOARD =====
+function initBoard(){
+  board=[];
+  for(let r=0;r<G;r++){board.push([]);for(let c=0;c<G;c++)board[r].push(rndCandy(r,c))}
+  renderBoard();sessActive=true;startTimer();
+}
+
+function rndCandy(r,c){
+  let v,t=0;
+  do{v=Math.floor(Math.random()*CANDIES.length);t++}
+  while(t<10&&((r>=2&&board[r-1][c]===v&&board[r-2][c]===v)||(c>=2&&board[r][c-1]===v&&board[r][c-2]===v)));
+  return v;
+}
+
+function renderBoard(){
+  const el=document.getElementById('board');
+  const ov=document.getElementById('lockOvl');
+  el.innerHTML='';el.appendChild(ov);
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++){
+    const d=document.createElement('div');
+    d.className='cell';d.style.background=CBGS[board[r][c]];d.textContent=CANDIES[board[r][c]];
+    d.dataset.r=r;d.dataset.c=c;
+    d.addEventListener('click',()=>clickCell(r,c));
+    el.appendChild(d);
+  }
+}
+
+function getCell(r,c){return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`)}
+
+function clickCell(r,c){
+  ensureMusic();
+  if(!sessActive||isAnim||timerSecs<=0)return;
+  if(sel===null){
+    sel={r,c};const el=getCell(r,c);if(el)el.classList.add('selected');
+  } else {
+    const el=getCell(sel.r,sel.c);if(el)el.classList.remove('selected');
+    if(sel.r===r&&sel.c===c){sel=null;return}
+    if(Math.abs(r-sel.r)+Math.abs(c-sel.c)===1){
+      const {r:sr,c:sc}=sel;sel=null;doSwap(sr,sc,r,c);
+    } else {
+      sel={r,c};const ne=getCell(r,c);if(ne)ne.classList.add('selected');
+    }
+  }
+}
+
+async function doSwap(r1,c1,r2,c2){
+  isAnim=true;
+  [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]];renderBoard();
+  await sleep(100);
+  const m=findMatches();
+  if(m.size===0){
+    await sleep(200);[board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]];renderBoard();isAnim=false;return;
+  }
+  moves--;updateStats();chain=0;await procMatches(m);isAnim=false;
+  if(moves<=0&&score<lvlTarget()){moves=30;updateStats();showToast('🔄','Moves refilled! +30')}
+}
+
+function findMatches(){
+  const s=new Set();
+  for(let r=0;r<G;r++){let i=0;while(i<G-2){const v=board[r][i];let j=i+1;while(j<G&&board[r][j]===v)j++;if(j-i>=3)for(let k=i;k<j;k++)s.add(r+','+k);i=j}}
+  for(let c=0;c<G;c++){let i=0;while(i<G-2){const v=board[i][c];let j=i+1;while(j<G&&board[j][c]===v)j++;if(j-i>=3)for(let k=i;k<j;k++)s.add(k+','+c);i=j}}
+  return s;
+}
+
+async function procMatches(m){
+  if(m.size===0)return;
+  chain++;const mult=1+(chain-1)*0.3;
+  let earned=0;const sz=m.size;
+  let base=sz<=3?rand(10,27):sz<=5?rand(27,60):rand(60,133);
+  earned=Math.floor(base*mult*Math.ceil(sz/3));
+  m.forEach(k=>{const[r,c]=k.split(',').map(Number);const t=board[r][c];tasksProg['t'+t]=(tasksProg['t'+t]||0)+1;board[r][c]=-1;const el=getCell(r,c);if(el)el.classList.add('matched')});
+  if(chain>=2)tasksProg['chains']=(tasksProg['chains']||0)+1;
+  score+=sz*10;sessEarn+=earned;prof.balance+=earned;prof.totalEarned=(prof.totalEarned||0)+earned;
+  updateStats();updateHeader();setProf(cu,prof);
+  await sleep(280);
+  applyGrav();renderBoard();await sleep(150);
+  const nm=findMatches();if(nm.size>0)await procMatches(nm);else{chain=0;checkLvl()}
+}
+
+function applyGrav(){
+  for(let c=0;c<G;c++){
+    let w=G-1;
+    for(let r=G-1;r>=0;r--)if(board[r][c]!==-1){board[w][c]=board[r][c];if(w!==r)board[r][c]=-1;w--}
+    while(w>=0){board[w][c]=Math.floor(Math.random()*CANDIES.length);w--}
+  }
+}
+
+function lvlTarget(){return LEVELS[Math.min(level-1,LEVELS.length-1)]}
+
+function checkLvl(){
+  if(score>=lvlTarget()){
+    const bonus=67*level;sessEarn+=bonus;prof.balance+=bonus;prof.level=Math.max(prof.level||1,level+1);
+    updateHeader();setProf(cu,prof);
+    document.getElementById('lvlTitle').textContent='Level '+level+' Clear!';
+    document.getElementById('lvlEarned').textContent='+₦'+fmt(bonus);
+    document.getElementById('nextLvlN').textContent=level+1;
+    document.getElementById('lvlPop').classList.add('show');
+  }
+}
+
+function nextLevel(){
+  document.getElementById('lvlPop').classList.remove('show');
+  if(!musicPlaying&&musicStarted)startMusic();
+  level++;score=0;moves=30;updateStats();
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++)board[r][c]=Math.floor(Math.random()*CANDIES.length);
+  renderBoard();
+}
+
+function updateStats(){
+  document.getElementById('scoreD').textContent=fmt(score);
+  document.getElementById('movesD').textContent=moves;
+  document.getElementById('levelD').textContent=level;
+  document.getElementById('blvl').textContent=level;
+  document.getElementById('targetD').textContent=fmt(lvlTarget());
+  document.getElementById('earnD').textContent='₦'+fmt(sessEarn);
+  const pct=Math.min(100,Math.floor(score/lvlTarget()*100));
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progPct').textContent=pct+'%';
+}
+
+// ===== TIMER =====
+function startTimer(){
+  updateTimerD();
+  timerInt=setInterval(()=>{
+    timerSecs--;prof.secsToday=(prof.secsToday||0)+1;if(!prof.lastPlayedTs)prof.lastPlayedTs=Date.now();
+    prof.tasks=tasksProg;setProf(cu,prof);
+    updateTimerD();
+    if(timerSecs<=60)document.getElementById('tbar').classList.add('urgent');
+    if(timerSecs<=0){clearInterval(timerInt);endSession()}
+  },1000);
+}
+
+function updateTimerD(){
+  const m=Math.floor(Math.max(0,timerSecs)/60),s=Math.max(0,timerSecs)%60;
+  document.getElementById('timerD').textContent=m+':'+String(s).padStart(2,'0');
+}
+
+function endSession(){
+  stopMusic();sessActive=false;prof.secsToday=SESSION;prof.lastPlayedTs=Date.now();prof.tasks=tasksProg;prof.level=Math.max(prof.level||1,level);setProf(cu,prof);
+  document.getElementById('sessEarned').textContent='₦'+fmt(sessEarn);
+  document.getElementById('sessPop').classList.add('show');
+  showLocked();startCntDown();
+}
+
+function closeSessPop(){document.getElementById('sessPop').classList.remove('show')}
+
+function showLocked(){document.getElementById('lockOvl').style.display='flex'}
+
+function startCntDown(){
+  cntInt=setInterval(()=>{
+    const expiry=(prof.lastPlayedTs||Date.now())+86400000;
+    const diff=Math.max(0,expiry-Date.now());
+    const h=Math.floor(diff/3600000),m=Math.floor((diff%3600000)/60000),s=Math.floor((diff%60000)/1000);
+    document.getElementById('lockCount').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    if(diff<=0){clearInterval(cntInt);prof.secsToday=0;prof.lastPlayedTs=0;setProf(cu,prof);location.reload()}
+  },1000);
+}
+
+// ===== CONTROLS =====
+function doShuffle(){
+  if(!sessActive)return;
+  if(!shufUsed){shufUsed=true;document.getElementById('shufLabel').textContent='used';
+    for(let r=0;r<G;r++)for(let c=0;c<G;c++)board[r][c]=Math.floor(Math.random()*CANDIES.length);
+    renderBoard();showToast('🔀','Board Shuffled!');
+  } else showToast('❌','1 free shuffle per session');
+}
+
+function doHint(){
+  if(!sessActive)return;
+  if((prof.balance||0)<200){showToast('💡','Need ₦200 for hint');return}
+  prof.balance-=200;updateHeader();setProf(cu,prof);
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++){
+    const dirs=[[0,1],[1,0]];
+    for(const[dr,dc]of dirs){const r2=r+dr,c2=c+dc;if(r2>=G||c2>=G)continue;
+      [board[r][c],board[r2][c2]]=[board[r2][c2],board[r][c]];const m=findMatches();[board[r][c],board[r2][c2]]=[board[r2][c2],board[r][c]];
+      if(m.size>0){
+        const e1=getCell(r,c),e2=getCell(r2,c2);
+        [e1,e2].forEach(e=>{if(e){e.style.border='2px solid #FBBF24';setTimeout(()=>e.style.border='',1600)}});
+        showToast('💡','Hint used — ₦200');return;
+      }
+    }
+  }
+  showToast('💡','No moves found — try Shuffle');
+}
+
+// ===== TABS =====
+function switchTab(t){
+  const panels={game:'gamePanel',tasks:'tabTasks',board:'tabBoard',goals:'tabGoals',earn:'tabEarn',withdraw:'tabWithdraw'};
+  const navs={game:'nGame',tasks:'nTasks',board:'nBoard',goals:'nGoals',earn:'nEarn',withdraw:'nWith'};
+  Object.entries(panels).forEach(([k,v])=>{document.getElementById(v).style.display=k===t?'':'none'});
+  Object.entries(navs).forEach(([k,v])=>{document.getElementById(v).classList.toggle('active',k===t)});
+  document.getElementById('gcontent').scrollTop=0;
+  if(t==='withdraw')buildWithdraw();
+  if(t==='tasks')buildTasks();
+}
+
+// ===== TASKS =====
+const TASKS=[
+  {id:'t0',label:'Match 50 🍬 Candies',target:50,reward:2833},
+  {id:'t1',label:'Match 80 💎 Gems',target:80,reward:4000},
+  {id:'chains',label:'Chain 10 Combos in One Session',target:10,reward:3000},
+  {id:'t2',label:'Match 60 🧁 Cupcakes',target:60,reward:2167},
+  {id:'t3',label:'Match 70 🍊 Oranges',target:70,reward:2500},
+];
+
+function buildTasks(){
+  const c=document.getElementById('tasksC');if(!c)return;c.innerHTML='';
+  TASKS.forEach(t=>{
+    const p=Math.min(tasksProg[t.id]||0,t.target),pct=Math.floor(p/t.target*100),done=p>=t.target;
+    const d=document.createElement('div');d.className='tcard'+(done?' done':'');
+    d.innerHTML=`<div class="thead"><div class="ttname">${t.label}</div><div class="trew">₦${fmt(t.reward)}</div></div>
+      <div class="tpbar"><div class="tpfill" style="width:${pct}%"></div></div>
+      <div class="tptxt">${done?'<span class="tbadge">✅ Completed</span>':p+' / '+t.target+' ('+pct+'%)'}</div>`;
+    c.appendChild(d);
+  });
+}
+
+// ===== LEADERBOARD =====
+const LB=[
+  {n:'Ngozi Eze',l:'Abuja',lv:47,e:186000},{n:'Yetunde Adeyemi',l:'Ibadan',lv:38,e:142500},
+  {n:'Chiamaka Obi',l:'Lagos',lv:35,e:128000},{n:'Modupe Olawale',l:'Lagos',lv:31,e:97300},
+  {n:'Chinyere Ikenna',l:'Onitsha',lv:28,e:84500},{n:'Priscilla Musa',l:'Jos',lv:25,e:71200},
+  {n:'Kelvin Adeola',l:'Lagos',lv:22,e:59800},{n:'Tunde Ibrahim',l:'Ibadan',lv:19,e:48400},
+  {n:'Amaka Okafor',l:'Lagos',lv:16,e:37900},{n:'Hauwa Aliyu',l:'Kaduna',lv:12,e:28600},
+];
+const RC=['g','s','b'];
+const RI=['🥇','🥈','🥉'];
+
+function buildBoard(){
+  const c=document.getElementById('boardC');if(!c)return;c.innerHTML='';
+  LB.forEach((x,i)=>{
+    const d=document.createElement('div');d.className='lbe';
+    d.innerHTML=`<div class="lbrank ${RC[i]||''}">${RI[i]||i+1}</div>
+      <div class="lbav">${x.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+      <div class="lbname">${x.n}<br/><span style="font-size:.7rem;color:var(--muted)">${x.l}</span></div>
+      <div class="lbr"><div class="lblvl">Level ${x.lv}</div><div class="lbern">₦${fmt(x.e)}</div></div>`;
+    c.appendChild(d);
+  });
+  if(prof&&(prof.balance||0)>0){
+    const d=document.createElement('div');d.className='lbe me';
+    d.innerHTML=`<div class="lbrank" style="color:var(--purple-light);font-size:.72rem">You</div>
+      <div class="lbav" style="background:linear-gradient(135deg,var(--gold),var(--orange))">${prof.username.slice(0,2).toUpperCase()}</div>
+      <div class="lbname">${prof.username}<br/><span style="font-size:.7rem;color:var(--purple-light)">Your position</span></div>
+      <div class="lbr"><div class="lblvl">Level ${prof.level||1}</div><div class="lbern">₦${fmt(prof.balance)}</div></div>`;
+    c.appendChild(d);
+  }
+}
+
+// ===== GOALS =====
+const GOALS=[
+  {m:'🏅',n:'Level 10',req:'Reach Level 10',r:500,at:10},
+  {m:'🥈',n:'Level 25',req:'Reach Level 25',r:833,at:25},
+  {m:'🥇',n:'Level 50',req:'Reach Level 50',r:1333,at:50},
+  {m:'💎',n:'Level 100',req:'Reach Level 100',r:2667,at:100},
+];
+
+function buildGoals(){
+  const c=document.getElementById('goalsC');if(!c)return;c.innerHTML='';
+  const ul=prof.level||1;
+  GOALS.forEach(g=>{
+    const done=ul>=g.at;const d=document.createElement('div');d.className='gcard'+(done?'':' lk');
+    d.innerHTML=`<div class="gmed">${g.m}</div><div class="ginfo"><div class="gname">${g.n}</div><div class="greq">${done?'✅ Achieved':g.req}</div></div><div class="grew">₦${fmt(g.r)}</div>`;
+    c.appendChild(d);
+  });
+}
+
+// ===== WITHDRAWAL =====
+function buildWithdraw(){
+  const now=new Date(),hr=now.getHours(),inWin=hr>=17&&hr<18;
+  const plan=prof.plan||'standard',minBal=plan==='vip'?22000:45000,hasEnough=(prof.balance||0)>=minBal;
+  const wl=document.getElementById('wlockD'),wf=document.getElementById('wformD'),ws=document.getElementById('wsuccess');
+  ws.style.display='none';
+  if(!inWin||!hasEnough){
+    wl.style.display='';wf.style.display='none';
+    document.getElementById('reqList').innerHTML=`
+      <li class="reqitem ${inWin?'met':''}"><span class="reqtxt">⏰ Withdrawal window: 5:00 PM – 6:00 PM ${inWin?'✅ Open now':'(closed)'}</span></li>
+      <li class="reqitem ${hasEnough?'met':''}"><span class="reqtxt">💰 Min balance: ₦${fmt(minBal)} (${plan.toUpperCase()} plan) — Your balance: ₦${fmt(prof.balance||0)} ${hasEnough?'✅':''}</span></li>`;
+    let msg='';
+    if(!inWin)msg='Withdrawals are open between 5:00 PM and 6:00 PM daily. ';
+    if(!hasEnough)msg+=`Your balance needs to reach ₦${fmt(minBal)} (${plan.toUpperCase()} minimum).`;
+    document.getElementById('wlockMsg').textContent=msg;
+  } else {
+    wl.style.display='none';wf.style.display='';
+    if(prof.bank){
+      if(prof.bank.bank)document.getElementById('wbank').value=prof.bank.bank;
+      if(prof.bank.num)document.getElementById('waccnum').value=prof.bank.num;
+      if(prof.bank.name)document.getElementById('waccname').value=prof.bank.name;
+    }
+  }
+}
+
+function calcFee(){
+  const amt=parseFloat(document.getElementById('wamt').value)||0;
+  const fb=document.getElementById('feebox');
+  if(amt>0){
+    fb.style.display='';
+    const fee=Math.floor(amt*0.10),rec=amt-fee;
+    document.getElementById('feeAmt').textContent='₦'+fmt(amt);
+    document.getElementById('feeDed').textContent='-₦'+fmt(fee);
+    document.getElementById('feeRec').textContent='₦'+fmt(rec);
+  } else fb.style.display='none';
+}
+
+function submitWD(){
+  const bank=document.getElementById('wbank').value,accnum=document.getElementById('waccnum').value,
+        accname=document.getElementById('waccname').value.trim(),amt=parseFloat(document.getElementById('wamt').value)||0,
+        epin=document.getElementById('wepin').value.trim();
+  if(!bank||!accnum||!accname){alert('Please fill in all bank details.');return}
+  if(String(accnum).length<10){alert('Please enter a valid 10-digit account number.');return}
+  if(amt<=0){alert('Please enter a withdrawal amount.');return}
+  const plan=prof.plan||'standard',minBal=plan==='vip'?22000:45000;
+  if(amt<minBal){alert('Amount is below your plan minimum of ₦'+fmt(minBal));return}
+  if(amt>(prof.balance||0)){alert('Amount exceeds your balance of ₦'+fmt(prof.balance||0));return}
+  if(!epin){alert('Please enter your E-Pin from the admin on Telegram.');return}
+  prof.bank={bank,num:accnum,name:accname};
+  const fee=Math.floor(amt*0.10);prof.balance-=amt;setProf(cu,prof);updateHeader();
+  document.getElementById('wformD').style.display='none';
+  document.getElementById('wsuccess').style.display='';
+  document.getElementById('wsuccessMsg').textContent=`Your withdrawal of ₦${fmt(amt-fee)} (after 10% processing fee) to ${bank} account ending ${String(accnum).slice(-4)} has been submitted. Funds will be credited during today's withdrawal window.`;
+}
+
+// ===== NOTIFICATIONS =====
+
+// ===== TOAST =====
+function showToast(icon,text){
+  document.getElementById('toastIcon').textContent=icon;
+  document.getElementById('ttext').textContent=text;
+  const el=document.getElementById('toast');el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+
+// ===== MUSIC =====
+let audioCtx=null,masterGain=null,musicPlaying=false,musicStarted=false,noteTimer=null;
+let noteIdx=0,nextNoteTime=0;
+
+// Cheerful looping melody — frequencies and beat durations
+const MF=[523,659,784,1047,784,880,784,659,523,659,587,523,392,440,523,587,659,784,659,587,523,392,440,523,587,659,523,440,392,523];
+const MD=[.5,.5,.5,.5,.25,.25,.5,.5,.5,.25,.25,.5,.5,.5,.5,.5,.5,.5,.25,.25,1,.5,.5,.5,.5,.5,.25,.25,1,1];
+const BEAT=0.28;
+
+function initCtx(){
+  if(audioCtx)return true;
+  try{
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    masterGain=audioCtx.createGain();
+    masterGain.gain.value=0.25;
+    masterGain.connect(audioCtx.destination);
+    return true;
+  }catch(e){return false}
+}
+
+function schedNote(freq,dur,startTime){
+  if(!audioCtx||!masterGain)return;
+  try{
+    const osc=audioCtx.createOscillator();
+    const env=audioCtx.createGain();
+    osc.connect(env);env.connect(masterGain);
+    osc.type='sine';
+    osc.frequency.value=freq;
+    const att=startTime+0.005,dec=startTime+dur*BEAT*0.55,rel=startTime+dur*BEAT*0.88;
+    env.gain.setValueAtTime(0,startTime);
+    env.gain.linearRampToValueAtTime(1,att);
+    env.gain.setValueAtTime(0.8,dec);
+    env.gain.linearRampToValueAtTime(0,rel);
+    osc.start(startTime);
+    osc.stop(startTime+dur*BEAT);
+  }catch(e){}
+}
+
+function tick(){
+  if(!musicPlaying||!audioCtx)return;
+  const now=audioCtx.currentTime;
+  while(nextNoteTime<now+0.6){
+    schedNote(MF[noteIdx],MD[noteIdx],Math.max(nextNoteTime,now+0.01));
+    nextNoteTime+=MD[noteIdx]*BEAT;
+    noteIdx=(noteIdx+1)%MF.length;
+  }
+  noteTimer=setTimeout(tick,30);
+}
+
+function startMusic(){
+  if(!initCtx())return;
+  audioCtx.resume().then(()=>{
+    musicPlaying=true;
+    nextNoteTime=audioCtx.currentTime+0.1;
+    noteIdx=0;
+    tick();
+    const btn=document.getElementById('musicBtn');
+    if(btn)btn.textContent='🎵';
+  }).catch(()=>{});
+}
+
+function stopMusic(){
+  musicPlaying=false;
+  if(noteTimer)clearTimeout(noteTimer);
+  const btn=document.getElementById('musicBtn');
+  if(btn)btn.textContent='🔇';
+}
+
+function toggleMusic(){
+  if(musicPlaying)stopMusic();
+  else{
+    if(!initCtx())return;
+    audioCtx.resume().then(startMusic).catch(()=>{});
+  }
+}
+
+function ensureMusic(){
+  if(!musicStarted){musicStarted=true;startMusic()}
+}
+
+// ===== INIT =====
+window.addEventListener('load',()=>{
+  const saved=localStorage.getItem('cs_cu');
+  if(saved){cu=saved;startGame()}
+});
+// Save current user for quick reload
+const _orig=startGame;
+</script>
+</body>
+</html>
